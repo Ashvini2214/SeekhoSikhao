@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Seekho Sikhao</title>
+    <link rel="icon" href="images/book-icon.png" type="image/png">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="container nav-content">
+            <a href="dashboard.html" class="nav-brand" style="display: flex; align-items: center; gap: 0.5rem;">
+                <img src="images/book-icon.png" alt="Logo" style="width: 24px; height: 24px;">
+                Seekho Sikhao
+            </a>
+            <div class="nav-links">
+                <a href="search.html">Find Skills</a>
+                <a href="swaps.html">My Swaps</a>
+                <a href="sessions.html">Sessions</a>
+                <a href="profile.html">Profile</a>
+                <a href="#" onclick="API.logout()">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="card">
+            <h1>Welcome, <span id="user-name">User</span>!</h1>
+            <p>Credits: <span id="user-credits" style="font-weight: bold; color: var(--success);">0</span></p>
+            <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+                <a href="search.html" class="btn">Find a Skill to Learn</a>
+                <a href="profile.html" class="btn" style="background-color: var(--secondary);">Update Profile</a>
+            </div>
+        </div>
+
+        <div style="margin-top: 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+            <div class="card">
+                <h3>Recent Activity</h3>
+                <p class="text-muted">No recent activity.</p>
+            </div>
+            <div class="card">
+                <h3>Recommended for You</h3>
+                <p class="text-muted">Complete your profile to get recommendations.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) {
+            window.location.href = 'login.html';
+        } else {
+            document.getElementById('user-name').textContent = user.name;
+            document.getElementById('user-credits').textContent = user.credits;
+        }
+
+        // Refresh profile data to get latest credits
+        API.get('/users/profile').then(u => {
+            localStorage.setItem('user', JSON.stringify(u));
+            document.getElementById('user-credits').textContent = u.credits;
+        }).catch(err => {
+            console.log('Error fetching profile:', err);
+        });
+    </script>
+</body>
+
+</html>

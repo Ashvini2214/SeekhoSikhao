@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Swaps - Seekho Sikhao</title>
+    <link rel="icon" href="images/book-icon.png" type="image/png">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="container nav-content">
+            <a href="dashboard.html" class="nav-brand" style="display: flex; align-items: center; gap: 0.5rem;">
+                <img src="images/book-icon.png" alt="Logo" style="width: 24px; height: 24px;">
+                Seekho Sikhao
+            </a>
+            <div class="nav-links">
+                <a href="search.html">Find Skills</a>
+                <a href="swaps.html">My Swaps</a>
+                <a href="sessions.html">Sessions</a>
+                <a href="profile.html">Profile</a>
+                <a href="#" onclick="API.logout()">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Swap Requests</h1>
+        <div id="swaps-list">Loading...</div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        async function loadSwaps() {
+            try {
+                const requests = await API.get('/swaps');
+                const list = document.getElementById('swaps-list');
+                list.innerHTML = '';
+
+                if (requests.length === 0) {
+                    list.innerHTML = '<p>No swap requests found.</p>';
+                    return;
+                }
+
+                const currentUser = JSON.parse(localStorage.getItem('user'));
+
+                requests.forEach(req => {
+                    const isIncoming = req.recipientId._id === currentUser._id;
+                    const otherUser = isIncoming ? req.requesterId : req.recipientId;
+
+                    const div = document.createElement('div');
+                    div.className = 'card';
+                    div.innerHTML = `
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                                <h3>${isIncoming ? 'Incoming Request' : 'Outgoing Request'}</h3>
+                                <p><strong>${isIncoming ? 'From' : 'To'}:</strong> ${otherUser.name}</p>
+                                <p><strong>Skill:</strong> ${req.skillRequested}</p>
+                                <p><strong>Status:</strong> <span style="text-transform: capitalize; font-weight:bold; color: ${getStatusColor(req.status)}">${req.status}</span></p>
+                                <p><em>"${req.message}"</em></p>
+                            </div>
+                            <div>
+                                ${isIncoming && req.status === 'pending' ? `
+                                    <button onclick="updateStatus('${req._id}', 'accepted')" class="btn" style="background:var(--success)">Accept</button>
+                                    <button onclick="updateStatus('${req._id}', 'rejected')" class="btn btn-danger">Reject</button>
+                                ` : ''}
+                                ${req.status === 'accepted' ? `<a href="sessions.html" class="btn">Go to Sessions</a>` : ''}
+                            </div>
+                        </div>
+                    `;
+                    list.appendChild(div);
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function getStatusColor(status) {
+            if (status === 'accepted') return 'green';
+            if (status === 'rejected') return 'red';
+            return 'orange';
+        }
+
+        async function updateStatus(id, status) {
+            try {
+                await API.put(`/swaps/${id}`, { status });
+                loadSwaps();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        loadSwaps();
+    </script>
+</body>
+
+</html>

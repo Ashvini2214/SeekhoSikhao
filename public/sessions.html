@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Sessions - Seekho Sikhao</title>
+    <link rel="icon" href="images/book-icon.png" type="image/png">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="container nav-content">
+            <a href="dashboard.html" class="nav-brand" style="display: flex; align-items: center; gap: 0.5rem;">
+                <img src="images/book-icon.png" alt="Logo" style="width: 24px; height: 24px;">
+                Seekho Sikhao
+            </a>
+            <div class="nav-links">
+                <a href="search.html">Find Skills</a>
+                <a href="swaps.html">My Swaps</a>
+                <a href="sessions.html">Sessions</a>
+                <a href="profile.html">Profile</a>
+                <a href="#" onclick="API.logout()">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>My Sessions</h1>
+        <div id="sessions-list">Loading...</div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        async function loadSessions() {
+            try {
+                const sessions = await API.get('/sessions');
+                const list = document.getElementById('sessions-list');
+                list.innerHTML = '';
+
+                if (sessions.length === 0) {
+                    list.innerHTML = '<p>No scheduled sessions found.</p>';
+                    return;
+                }
+
+                const currentUser = JSON.parse(localStorage.getItem('user'));
+
+                sessions.forEach(session => {
+                    const isTeacher = session.teacherId._id === currentUser._id;
+                    const otherUser = isTeacher ? session.learnerId : session.teacherId;
+
+                    const div = document.createElement('div');
+                    div.className = 'card';
+                    div.innerHTML = `
+                        <h3>Session for: ${session.swapRequestId.skillRequested}</h3>
+                        <p><strong>With:</strong> ${otherUser.name} (${isTeacher ? 'Student' : 'Teacher'})</p>
+                        <p><strong>Status:</strong> ${session.status}</p>
+                        <p><strong>Scheduled:</strong> ${new Date(session.scheduledTime).toLocaleString()}</p>
+                        <a href="session.html?id=${session._id}" class="btn">Enter Session</a>
+                    `;
+                    list.appendChild(div);
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        loadSessions();
+    </script>
+</body>
+
+</html>

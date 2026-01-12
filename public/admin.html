@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Seekho Sikhao</title>
+    <link rel="icon" href="images/book-icon.png" type="image/png">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="container nav-content">
+            <a href="dashboard.html" class="nav-brand" style="display: flex; align-items: center; gap: 0.5rem;">
+                <img src="images/book-icon.png" alt="Logo" style="width: 24px; height: 24px;">
+                Seekho Sikhao Admin
+            </a>
+            <div class="nav-links">
+                <a href="#" onclick="API.logout()">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Admin Dashboard</h1>
+
+        <div style="margin-top: 2rem;">
+            <h2>Users</h2>
+            <div id="users-list">Loading...</div>
+        </div>
+
+        <div style="margin-top: 2rem;">
+            <h2>All Swaps</h2>
+            <div id="swaps-list">Loading...</div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        // Check if admin
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user || !user.credits === undefined) { // Check structure but really should check role. 
+            // My login response returns isAdmin in token but simple user object might not have it unless I added it.
+            // Let's rely on API failling 403.
+        }
+
+        async function loadUsers() {
+            try {
+                const users = await API.get('/admin/users');
+                const list = document.getElementById('users-list');
+                list.innerHTML = '';
+
+                // Table
+                const table = document.createElement('table');
+                table.style.width = '100%';
+                table.style.borderCollapse = 'collapse';
+                table.innerHTML = `
+                    <tr style="text-align:left; border-bottom:1px solid #ddd;">
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Credits</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                `;
+
+                users.forEach(u => {
+                    const tr = document.createElement('tr');
+                    tr.style.borderBottom = '1px solid #eee';
+                    tr.innerHTML = `
+                        <td style="padding:0.5rem;">${u.name}</td>
+                        <td style="padding:0.5rem;">${u.email}</td>
+                        <td style="padding:0.5rem;">${u.credits}</td>
+                        <td style="padding:0.5rem; color:${u.isBlocked ? 'red' : 'green'}">${u.isBlocked ? 'Blocked' : 'Active'}</td>
+                        <td style="padding:0.5rem;">
+                            <button onclick="toggleBlock('${u._id}')" class="btn ${u.isBlocked ? '' : 'btn-danger'}" style="padding:0.25rem 0.5rem; font-size:0.8rem;">
+                                ${u.isBlocked ? 'Unblock' : 'Block'}
+                            </button>
+                        </td>
+                    `;
+                    table.appendChild(tr);
+                });
+                list.appendChild(table);
+            } catch (err) {
+                list.innerHTML = `<p class="alert alert-error">${err.message}</p>`;
+            }
+        }
+
+        async function loadSwaps() {
+            try {
+                const swaps = await API.get('/admin/swaps');
+                const list = document.getElementById('swaps-list');
+                list.innerHTML = '';
+
+                swaps.forEach(s => {
+                    const div = document.createElement('div');
+                    div.className = 'card';
+                    div.style.padding = '0.5rem';
+                    div.innerHTML = `
+                        <strong>${s.requesterId.name}</strong> requested <strong>${s.skillRequested}</strong> from <strong>${s.recipientId.name}</strong> - <span style="font-weight:bold">${s.status}</span>
+                    `;
+                    list.appendChild(div);
+                });
+            } catch (err) {
+                list.innerHTML = `<p class="alert alert-error">${err.message}</p>`;
+            }
+        }
+
+        async function toggleBlock(id) {
+            if (!confirm('Are you sure?')) return;
+            try {
+                await API.put(`/admin/users/${id}/block`);
+                loadUsers();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        loadUsers();
+        loadSwaps();
+    </script>
+</body>
+
+</html>
